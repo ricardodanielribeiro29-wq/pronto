@@ -7,6 +7,7 @@ import { CalendarPlus, Loader2 } from 'lucide-react'
 import { buildGCalUrl } from '@/lib/gcal'
 import { DatePicker } from '@/components/ui/date-picker'
 import { useTranslations } from 'next-intl'
+import posthog from 'posthog-js'
 import { computeEffectiveHours, type DayHours } from '@/lib/booking-availability'
 
 interface Service { id: string; name: string; description: string | null; price: number; duration_min: number; category: string | null; capacity: number }
@@ -272,6 +273,15 @@ export function PublicBookingForm({ business, services, employees, workingHours,
       const data = await res.json()
       setClientId(data.clientId ?? null)
       setClientHasTelegram(data.hasTelegram ?? false)
+      posthog.capture('booking_created', {
+        business_id: business.id,
+        service_id: selectedService.id,
+        price: selectedService.price,
+        currency: business.currency,
+        employee_selected: !!selectedEmployee,
+        has_phone: !!contact.phone,
+        has_email: !!contact.email,
+      })
       setStep('done')
       setSaving(false)
     } catch {

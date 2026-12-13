@@ -39,7 +39,13 @@ export default async function DashboardLayout({
 
   return (
     <div className="fixed inset-0 flex overflow-hidden bg-gray-50">
-      <Sidebar businessName={business.name} />
+      <Sidebar
+        businessName={business.name}
+        userId={user.id}
+        userEmail={user.email}
+        businessId={business.id}
+        plan={business.plan}
+      />
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto pt-14 md:pt-0">
         {children}
       </div>

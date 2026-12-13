@@ -1,5 +1,8 @@
 'use client'
 
+import { useEffect } from 'react'
+import posthog from 'posthog-js'
+
 // Last-resort boundary: catches errors thrown while rendering the root layout
 // itself. By Next.js convention it REPLACES the root layout, so it must render
 // its own <html>/<body> and cannot rely on anything the layout provides
@@ -11,6 +14,11 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  // Report to PostHog Error Tracking; this boundary swallows the error before autocapture sees it.
+  useEffect(() => {
+    posthog.captureException(error)
+  }, [error])
+
   if (process.env.NODE_ENV !== 'production') {
     console.error('[global-error]', error)
   }

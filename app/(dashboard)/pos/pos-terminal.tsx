@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import posthog from 'posthog-js'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -273,6 +274,19 @@ export function POSTerminal({ businessId, currency, services: initialServices, e
         }
       }
 
+      posthog.capture('sale_completed', {
+        business_id: businessId,
+        amount: total,
+        currency,
+        payment_method: paymentMethod,
+        item_count: items.reduce((n, i) => n + i.qty, 0),
+        line_count: items.length,
+        has_discount: discount > 0,
+        has_client: !!selectedClient,
+        from_booking: !!activeBookingId,
+        queued_offline: !isOnline,
+      })
+
       setSuccessAmount(total)
       setSuccess(true)
       setCart([])
@@ -303,6 +317,7 @@ export function POSTerminal({ businessId, currency, services: initialServices, e
       .single()
 
     if (client) {
+      posthog.capture('client_created', { business_id: businessId, source: 'pos_walk_in' })
       if (walkinTxId) {
         await supabase.from('transactions').update({ client_id: client.id }).eq('id', walkinTxId)
       }

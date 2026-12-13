@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
+import posthog from 'posthog-js'
 import { Button } from '@/components/ui/button'
 import { X, Upload, CheckCircle, AlertCircle } from 'lucide-react'
 
@@ -216,6 +217,7 @@ export function ImportCsvModal({ open, onClose, onImported }: Props) {
       const data = await res.json()
 
       if (res.status === 402) {
+        posthog.capture('client_limit_reached', { limit: data.limit, source: 'csv_import' })
         setImportError(
           `You've reached the ${data.limit}-client limit on the Free plan. Upgrade to Starter to import unlimited clients.`
         )
@@ -230,6 +232,11 @@ export function ImportCsvModal({ open, onClose, onImported }: Props) {
 
       setResultImported(data.imported)
       setResultSkipped(data.skipped)
+      posthog.capture('clients_imported', {
+        platform,
+        imported_count: data.imported,
+        skipped_count: data.skipped,
+      })
       setStep('result')
       onImported(data.imported)
     } catch {
