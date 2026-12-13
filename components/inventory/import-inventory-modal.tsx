@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as XLSX from 'xlsx'
+import posthog from 'posthog-js'
 import { Button } from '@/components/ui/button'
 import { X, Upload, CheckCircle, AlertCircle, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -258,6 +259,10 @@ export function ImportInventoryModal({ open, onClose, onImported }: Props) {
 
       setResultImported(data.imported)
       setResultSkipped(data.skipped)
+      posthog.capture('inventory_imported', {
+        imported_count: data.imported,
+        skipped_count: data.skipped,
+      })
       setStep('result')
       onImported(data.imported)
     } catch {

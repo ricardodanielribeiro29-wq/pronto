@@ -3,6 +3,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import DOMPurify from 'isomorphic-dompurify'
+import { captureServerEvent } from '@/lib/posthog-server'
+import { logToPostHog } from '@/lib/posthog-logger'
 
 function sanitize(s: string): string {
   return DOMPurify.sanitize(s, { ALLOWED_TAGS: [] }).trim()
@@ -100,6 +102,19 @@ export async function completeOnboarding(data: {
       duration_min: data.serviceDuration || 60,
     })
   }
+
+  logToPostHog('info', 'Onboarding completed', {
+    posthogDistinctId: user.id,
+    business_id: business.id,
+    first_service_created: !!(serviceName && data.servicePrice),
+  })
+
+  await captureServerEvent(user.id, 'onboarding_completed', {
+    business_id: business.id,
+    business_type: data.bizType || undefined,
+    first_service_created: !!(serviceName && data.servicePrice),
+    slug_customized: !!chosenSlug && chosenSlug !== business.slug,
+  })
 
   // If NEXT_PUBLIC_ROOT_DOMAIN is set we're running in SaaS mode → go to subdomain
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN

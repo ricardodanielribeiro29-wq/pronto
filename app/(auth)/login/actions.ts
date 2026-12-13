@@ -2,6 +2,8 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { captureServerEvent } from '@/lib/posthog-server'
+import { logToPostHog } from '@/lib/posthog-logger'
 
 export async function login(formData: FormData) {
   const supabase = await createClient()
@@ -9,9 +11,14 @@ export async function login(formData: FormData) {
   const password = formData.get('password') as string
   const redirectTo = (formData.get('redirectTo') as string) || '/dashboard'
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) {
+    logToPostHog('warn', 'Password login failed', { method: 'password' })
     redirect(`/login?error=${encodeURIComponent('Invalid email or password')}`)
+  }
+
+  if (data.user) {
+    await captureServerEvent(data.user.id, 'user_logged_in', { method: 'password' })
   }
 
   redirect(redirectTo)

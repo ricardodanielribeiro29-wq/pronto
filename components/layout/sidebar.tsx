@@ -7,19 +7,37 @@ import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import posthog from 'posthog-js'
 import { LangSwitcher } from './lang-switcher'
 
 interface SidebarProps {
   businessName: string
+  userId: string
+  userEmail: string | null
+  businessId: string
+  plan?: string | null
 }
 
-export function Sidebar({ businessName }: SidebarProps) {
+export function Sidebar({ businessName, userId, userEmail, businessId, plan }: SidebarProps) {
   const t = useTranslations('sidebar')
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
   const [open, setOpen] = useState(false)
+
+  // The dashboard layout only renders for an authenticated user, so this is where
+  // the app learns who they are (login, signup and returning sessions alike).
+  // Skip when already identified as this user so a layout remount doesn't repeat it.
+  useEffect(() => {
+    if (!posthog.__loaded) return
+    if (posthog.get_distinct_id() === userId) return
+    posthog.identify(userId, {
+      ...(userEmail ? { email: userEmail } : {}),
+      business_id: businessId,
+      ...(plan ? { plan } : {}),
+    })
+  }, [userId, userEmail, businessId, plan])
 
   const nav = [
     { href: '/dashboard', label: t('dashboard'), icon: LayoutDashboard },
@@ -31,6 +49,7 @@ export function Sidebar({ businessName }: SidebarProps) {
 
   async function handleLogout() {
     await supabase.auth.signOut()
+    posthog.reset()
     router.push('/login')
     router.refresh()
   }

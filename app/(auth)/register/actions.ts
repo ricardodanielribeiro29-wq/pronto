@@ -5,6 +5,8 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { slugify } from '@/lib/utils'
 import { getOrCreateBusiness, insertOwnerAsEmployee } from '@/lib/create-business'
 import { redirect } from 'next/navigation'
+import { captureServerEvent } from '@/lib/posthog-server'
+import { logToPostHog } from '@/lib/posthog-logger'
 
 export async function register(formData: FormData) {
   const supabase = await createClient()
@@ -70,6 +72,17 @@ export async function register(formData: FormData) {
   }
 
   await insertOwnerAsEmployee(admin, business.id, authData.user)
+
+  logToPostHog('info', 'User registered and business created', {
+    posthogDistinctId: authData.user.id,
+    business_id: business.id,
+    email_confirmation_required: !authData.session,
+  })
+
+  await captureServerEvent(authData.user.id, 'user_signed_up', {
+    business_id: business.id,
+    email_confirmation_required: !authData.session,
+  })
 
   // В selfhosted-режиме: принудительно логиним сразу после регистрации,
   // чтобы не блокировать владельца сервера подтверждением email.

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import posthog from 'posthog-js'
 import Link from 'next/link'
 import { UnitSelect } from '../unit-select'
 import { CategoryCombobox } from '../category-combobox'
@@ -43,6 +44,11 @@ export function NewInventoryForm({ categories }: Props) {
       if (json.error === 'sku_taken') setSkuError(json.message)
     } else if (res.ok) {
       const { id } = await res.json()
+      posthog.capture('inventory_item_created', {
+        item_id: id,
+        unit,
+        category: category || undefined,
+      })
       router.push(`/inventory/${id}`)
       router.refresh()
     }

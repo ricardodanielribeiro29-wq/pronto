@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import posthog from 'posthog-js'
 import { createClient } from '@/lib/supabase/client'
 import { DatePicker } from '@/components/ui/date-picker'
 import Link from 'next/link'
@@ -77,6 +78,15 @@ export function NewClientForm({ businessId }: Props) {
     }).select('id').single()
 
     setSaving(false)
+    if (client) {
+      posthog.capture('client_created', {
+        business_id: businessId,
+        source: 'crm_form',
+        has_phone: !!form.phone,
+        has_email: !!form.email,
+        tag_count: tags.length,
+      })
+    }
     // Hard navigate to bypass Next.js router cache so /crm list always shows fresh data
     window.location.href = client ? `/crm/${client.id}` : '/crm'
   }
